@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meni sevasanmi?</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body{
+      margin:0;
+      display:grid;
+      place-items:center;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 700px at 20% 10%, rgba(99,102,241,.35), transparent 60%),
+        radial-gradient(900px 600px at 80% 30%, rgba(236,72,153,.35), transparent 55%),
+        radial-gradient(1000px 700px at 50% 90%, rgba(34,197,94,.25), transparent 55%),
+        #0b1020;
+      color:#e5e7eb;
+      overflow:hidden;
+      padding: 24px;
+    }
+
+    /* ===== 3D CARD ===== */
+    .card{
+      width: min(560px, 96vw); /* kattaroq */
+      padding: 26px 26px 22px;
+      border-radius: 24px;
+      position: relative;
+      transform-style: preserve-3d;
+      background: linear-gradient(145deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow:
+        0 30px 80px rgba(0,0,0,.55),
+        inset 0 1px 0 rgba(255,255,255,.18);
+      backdrop-filter: blur(14px);
+    }
+
+    /* “glow” */
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-2px;
+      border-radius: 26px;
+      background: radial-gradient(900px 260px at 50% 0%, rgba(255,255,255,.18), transparent 60%);
+      filter: blur(0px);
+      pointer-events:none;
+      transform: translateZ(-1px);
+    }
+
+    /* “bottom shadow layer” for 3D feel */
+    .card::after{
+      content:"";
+      position:absolute;
+      left: 26px;
+      right: 26px;
+      bottom: -18px;
+      height: 30px;
+      background: radial-gradient(60% 100% at 50% 50%, rgba(0,0,0,.55), transparent 70%);
+      filter: blur(6px);
+      pointer-events:none;
+      transform: translateZ(-2px);
+    }
+
+    .title{
+      margin: 0 0 16px;
+      text-align:center;
+      font-size: 28px;
+      letter-spacing: .2px;
+      font-weight: 900;
+      text-shadow: 0 8px 18px rgba(0,0,0,.35);
+    }
+
+    .sub{
+      margin: 0 0 18px;
+      text-align:center;
+      color: rgba(229,231,235,.82);
+      font-size: 14px;
+    }
+
+    /* ===== “PLAYGROUND” – yo‘q shu ichida qochadi ===== */
+    .playground{
+      position: relative;
+      height: 170px;            /* card ichida yetarli joy */
+      border-radius: 20px;
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.12),
+        inset 0 -10px 30px rgba(0,0,0,.25);
+      overflow: hidden;         /* MUHIM: tashqariga chiqmasin */
+      transform: translateZ(12px);
+    }
+
+    .btn{
+      border:0;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 900;
+      font-size: 16px;
+      cursor: pointer;
+      user-select: none;
+      position: absolute;
+      box-shadow:
+        0 14px 28px rgba(0,0,0,.35),
+        inset 0 1px 0 rgba(255,255,255,.25);
+      transition: transform .12s ease, filter .12s ease;
+      will-change: left, top, transform;
+    }
+    .btn:active { transform: scale(.97); }
+
+    #yesBtn{
+      background: linear-gradient(180deg, rgba(34,197,94,1), rgba(16,185,129,1));
+      color: #052e16;
+    }
+    #noBtn{
+      background: linear-gradient(180deg, rgba(239,68,68,1), rgba(225,29,72,1));
+      color: #450a0a;
+    }
+    .btn:hover{ filter: brightness(1.05); }
+
+    .msg{
+      margin-top: 16px;
+      min-height: 26px;
+      text-align: center;
+      font-size: 16px;
+      color: rgba(229,231,235,.9);
+      transform: translateZ(10px);
+    }
+
+    .counter{
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(229,231,235,.65);
+      transform: translateZ(10px);
+    }
+
+    /* kichik ekranlarda playground biroz balandroq */
+    @media (max-width: 420px){
+      .title{ font-size: 24px; }
+      .playground{ height: 190px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+    <h1 class="title">Meni sevasanmi o‘zi?</h1>
+    <p class="sub">“Yo‘q”ni bosishga urinib ko‘r 😄</p>
+
+    <div class="playground" id="arena">
+      <button class="btn" id="yesBtn" type="button">Ha</button>
+      <button class="btn" id="noBtn" type="button">Yo‘q</button>
+    </div>
+
+    <div class="msg" id="msg"></div>
+    <div class="counter" id="counter"></div>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn  = document.getElementById("noBtn");
+    const msg    = document.getElementById("msg");
+    const counter= document.getElementById("counter");
+
+    let dodgeCount = 0;
+    const MAX_DODGE = 10;
+
+    function clamp(n, min, max){ return Math.max(min, Math.min(max, n)); }
+    function randInt(min, max){ return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+    // Tugmalarni startda chiroyli joylashtiramiz
+    function placeInitial(){
+      const a = arena.getBoundingClientRect();
+      // tugmalar o‘lchami
+      const yesW = yesBtn.offsetWidth, yesH = yesBtn.offsetHeight;
+      const noW  = noBtn.offsetWidth,  noH  = noBtn.offsetHeight;
+
+      // markazga yaqin
+      const centerY = Math.round((a.height - yesH) / 2);
+
+      // "Ha" chaproqda, "Yo‘q" o‘ngroqda
+      yesBtn.style.left = clamp(Math.round(a.width * 0.28 - yesW/2), 10, a.width - yesW - 10) + "px";
+      yesBtn.style.top  = clamp(centerY, 10, a.height - yesH - 10) + "px";
+
+      noBtn.style.left  = clamp(Math.round(a.width * 0.72 - noW/2), 10, a.width - noW - 10) + "px";
+      noBtn.style.top   = clamp(centerY, 10, a.height - noH - 10) + "px";
+
+      updateCounter();
+    }
+
+    function updateCounter(){
+      if (!document.body.contains(noBtn)) {
+        counter.textContent = "Endi faqat “Ha” qoldi 🙂";
+        return;
+      }
+      const left = MAX_DODGE - dodgeCount;
+      counter.textContent = `“Yo‘q” yana ${left} marta qochadi 😄`;
+    }
+
+    function moveNoButton(){
+      if (!document.body.contains(noBtn)) return;
+
+      dodgeCount++;
+      const a = arena.getBoundingClientRect();
+      const bw = noBtn.offsetWidth;
+      const bh = noBtn.offsetHeight;
+
+      // Arena ichida (10px padding bilan) random joy
+      const pad = 10;
+      const maxX = Math.max(pad, a.width  - bw - pad);
+      const maxY = Math.max(pad, a.height - bh - pad);
+
+      let x = randInt(pad, maxX);
+      let y = randInt(pad, maxY);
+
+      // Tugma hozirgi joyidan juda ham yaqin tushib qolmasin (bir oz "sakrasin")
+      const curX = parseFloat(noBtn.style.left || 0);
+      const curY = parseFloat(noBtn.style.top  || 0);
+      const tooClose = Math.hypot(x - curX, y - curY) < 60;
+      if (tooClose){
+        x = clamp(x + randInt(-120, 120), pad, maxX);
+        y = clamp(y + randInt(-80,  80),  pad, maxY);
+      }
+
+      noBtn.style.left = x + "px";
+      noBtn.style.top  = y + "px";
+
+      // 3D “pop” effekt
+      noBtn.style.transform = "translateZ(16px) rotateX(8deg) rotateY(-10deg)";
+      setTimeout(() => { if (document.body.contains(noBtn)) noBtn.style.transform = "translateZ(10px)"; }, 120);
+
+      if (dodgeCount >= MAX_DODGE){
+        noBtn.remove();
+      }
+      updateCounter();
+    }
+
+    // Desktop: yaqinlashsa qochadi
+    noBtn.addEventListener("mouseenter", moveNoButton);
+
+    // Mobile: tegsa qochadi (bosilmasin)
+    noBtn.addEventListener("touchstart", (e) => {
+      e.preventDefault();
+      moveNoButton();
+    }, { passive: false });
+
+    // Fallback: qandaydir qilib click bo‘lsa ham qochadi
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      moveNoButton();
+    });
+
+    yesBtn.addEventListener("click", () => {
+      msg.textContent = "Bilardim meni sevishingni 🙂 Men ham seni sevaman ❤️";
+      // “Ha”ni biroz highlight qilamiz
+      yesBtn.style.transform = "translateZ(18px) scale(1.04)";
+      setTimeout(() => yesBtn.style.transform = "translateZ(12px)", 160);
+    });
+
+    // Arena o‘lchami o‘zgarsa qayta joylash
+    window.addEventListener("resize", () => {
+      if (!document.body.contains(noBtn)) return; // yo‘q allaqachon yo‘qolgan bo‘lsa shart emas
+      placeInitial();
+    });
+
+    // Start
+    // (offsetWidth ishlashi uchun DOM tayyor bo‘lgach)
+    requestAnimationFrame(placeInitial);
+  </script>
+</body>
+</html>
